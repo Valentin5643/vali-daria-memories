@@ -544,7 +544,7 @@ const SECRET_DATE = {
 };
 ```
 
-Data se schimbă doar în acest obiect. Gate-ul acceptă tastare și paste în formele `0606`, `06/06`, `06.06` și `06-06`, dar protecția este simbolică și client-side, nu securitate reală.
+Data se schimbă doar în acest obiect. Gate-ul acceptă tastare și paste în formate DDMM, DD/MM, DD.MM și DD-MM, dar protecția este simbolică și client-side, nu securitate reală.
 
 ### Pagina secretă
 
