@@ -507,31 +507,50 @@ Text vizibil:
 - `Nu ți-am făcut un site ca să pară ceva uriaș sau dramatic. Ți-am făcut un loc mic pentru noi, pe care vreau să-l tot completez cu poze, glume, seri, certuri proaste, împăcări bune și tot ce mai vine.`
 - `E doar prima pagină. ❤️`
 
-### Butoane plutitoare
+### Intrare discretă și pagina secretă
 
-Butoanele plutitoare sunt vizibile direct pe desktop. Pe mobil apar după scroll, sunt afișate ca butoane compacte și se ascund când ar acoperi carduri, liste, checklist-uri, secțiunea de planuri sau un modal deschis.
+După mesajul `E doar prima pagină. ❤️` există un singur trigger privat, cu textul `Mai există o pagină. Dar numai tu știi cum să intri.`. Trigger-ul este un buton editorial, nu un buton plutitor, și este eliminat din varianta `?public=1`.
 
 Text vizibil:
 
-- `❤`
+- `Mai există o pagină.`
+- `Dar numai tu știi cum să intri.`
 - `❤️ Creează o amintire`
 
-Primul buton deschide modalul secret. Al doilea deschide formularul de adăugat amintire.
+Butonul de amintiri rămâne plutitor și își păstrează comportamentul existent.
 
-### Modal secret
+### Gate-ul secret DD/MM
 
-Modalul secret se deschide din butonul inimă.
+Trigger-ul deschide singurul modal secret existent. Modalul blochează scroll-ul, păstrează focusul în interior și se închide cu `×`, `Escape` sau click pe fundal.
 
 Text vizibil:
 
 - `×`
 - `secret`
-- `De ce ești acasă`
-- `Pentru că lângă tine nu simt nevoia să mă grăbesc. Pentru că mă faci să mă simt ascultat. Pentru că ai un fel al tău de a mă certa și de a mă iubi după, care mă face să zâmbesc chiar și când nu vreau.`
-- `Într-o lună ai ajuns omul la care mă gândesc primul când mi se întâmplă ceva. Și cred că asta spune destule.`
-- `Nu e tot site-ul. E doar prima lună. Restul îl scriem noi.`
+- `Un loc doar pentru noi`
+- câmpurile `Ziua (DD)` și `Luna (MM)`
+- `Indiciu: ziua în care încă nu știam cât de mult urma să însemnăm unul pentru celălalt.`
+- `Vezi dacă îți amintești`
+- `Ai găsit locul pe care l-am păstrat doar pentru tine.`
+- `Restul site-ului este despre lucrurile pe care le-am trăit. Pagina asta este despre lucrurile pe care poate nu reușesc să ți le spun mereu așa cum trebuie.`
+- `Intră ❤️`
 
-Butonul `×` închide modalul. Modalul se mai poate închide prin click pe fundal sau cu tasta `Escape`.
+Data configurată este în `script.js`, la începutul fișierului:
+
+```js
+const SECRET_DATE = {
+  day: "06",
+  month: "06",
+};
+```
+
+Data se schimbă doar în acest obiect. Gate-ul acceptă tastare și paste în formele `0606`, `06/06`, `06.06` și `06-06`, dar protecția este simbolică și client-side, nu securitate reală.
+
+### Pagina secretă
+
+După confirmarea explicită cu `Intră ❤️`, accesul este memorat în `sessionStorage` sub cheia `vd_secret_unlocked`, iar aceeași pagină afișează vederea internă la hash-ul `#doar-noi`. Refresh-ul funcționează numai în aceeași sesiune; fără cheia de sesiune, hash-ul este ignorat și pagina normală rămâne vizibilă. `?public=1#doar-noi` elimină hash-ul și nu expune experiența.
+
+Vederea conține titlul `Dacă ai putea să te vezi prin ochii mei`, secțiunile editoriale despre ce am descoperit, lucrurile pe care poate nu le vezi la tine, echipă și zile grele, pauza interactivă, capitolul deschis și secvența finală `Curaj. Bunătate. Ambiție. Acasă. Tu.`. Dezvăluirile au `aria-expanded`/`aria-controls`, conținutul apare o singură dată la scroll, iar reduced-motion păstrează conținutul și ordinea fără animații lungi. Butonul `Înapoi la prima pagină` folosește Back/hash change și restaurează pagina normală.
 
 ### Modal amintire
 
@@ -686,8 +705,13 @@ JavaScript-ul din varianta Daria gestionează interacțiunile.
 
 Funcții active detectate prin MCP:
 
+- `SECRET_DATE`
+- `SECRET_SESSION_KEY`
 - `openModal`
 - `closeModal`
+- validarea și parsarea datei secrete
+- sincronizarea hash/session pentru `#doar-noi`
+- `setupSecretReveals`
 - `setupPublicMode`
 - `setupFloatingMemoryButton`
 - `setupAccordion`
@@ -708,15 +732,15 @@ La încărcarea paginii, zona principală este ascunsă prin atributul `hidden`.
 
 Linkurile care încep cu `#` nu fac navigare normală. JavaScript-ul oprește acțiunea implicită și duce pagina lin către secțiunea corespunzătoare. Secțiunile au `scroll-margin-top`, astfel încât titlul secțiunii rămâne sub navigația fixă.
 
-### Accordion inside jokes
+### Accordion și disclosure-uri
 
-Toate cardurile `.joke-card` sunt butoane. La click:
+Helper-ul comun `setupAccordion()` gestionează atât cardurile `.joke-card`, cât și disclosure-urile din pagina secretă. La click:
 
 - se verifică dacă acel card era deschis;
 - toate cardurile se închid;
 - cardul apăsat se deschide dacă era închis.
 
-Starea este ținută în atributul `aria-expanded`.
+Starea este ținută în atributele `aria-expanded`, `aria-controls` și `hidden` pentru panourile secrete.
 
 ### Checklist planuri
 
@@ -829,7 +853,7 @@ Screenshot-uri pentru memorii:
 
 Varianta publică nu folosește screenshot-urile private.
 
-## Stocare locală
+## Stocare în browser
 
 Site-ul folosește două chei în `localStorage`:
 
@@ -837,6 +861,12 @@ Site-ul folosește două chei în `localStorage`:
 - `vd_memories`: lista amintirilor create din formular.
 
 Aceste date rămân în browserul în care au fost create. Nu sunt trimise pe server și nu există backend.
+
+Accesul paginii secrete folosește separat `sessionStorage`:
+
+- `vd_secret_unlocked`: deblocarea simbolică pentru sesiunea curentă.
+
+Cheia nu reprezintă autentificare și nu ascunde conținutul din sursa HTML statică.
 
 ## Rezumat funcțional
 

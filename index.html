@@ -59,7 +59,7 @@
         </section>
       </header>
 
-      <main>
+      <main data-normal-content>
         <section class="section story-section" id="prima-luna" aria-labelledby="prima-luna-title">
           <div class="section-heading">
             <p class="eyebrow">jurnal</p>
@@ -337,20 +337,43 @@
         <section class="section closing-section" aria-label="Mesaj de final">
           <p>Nu ți-am făcut un site ca să pară ceva uriaș sau dramatic. Ți-am făcut un loc mic pentru noi, pe care vreau să-l tot completez cu poze, glume, seri, certuri proaste, împăcări bune și tot ce mai vine.</p>
           <p>E doar prima pagină. ❤️</p>
+          <button class="secret-entry" type="button" data-open-secret data-private-only>
+            <span>Mai există o pagină.</span>
+            <small>Dar numai tu știi cum să intri.</small>
+          </button>
         </section>
       </main>
 
-      <button class="secret-heart" type="button" aria-label="Deschide mesajul secret" data-open-secret>❤</button>
       <button class="memory-fab" type="button" aria-label="Creează o amintire" data-open-memory><span aria-hidden="true">❤️</span><span class="fab-label">Creează o amintire</span></button>
 
-      <div class="modal-backdrop" data-secret-modal hidden>
-        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="secret-title">
+      <div class="modal-backdrop" data-secret-modal data-private-only hidden>
+        <section class="modal secret-gate-modal" role="dialog" aria-modal="true" aria-labelledby="secret-title" aria-describedby="secret-intro">
           <button class="modal-close" type="button" aria-label="Închide" data-close-secret>×</button>
           <p class="eyebrow">secret</p>
-          <h2 id="secret-title">De ce ești acasă</h2>
-          <p>Pentru că lângă tine nu simt nevoia să mă grăbesc. Pentru că mă faci să mă simt ascultat. Pentru că ai un fel al tău de a mă certa și de a mă iubi după, care mă face să zâmbesc chiar și când nu vreau.</p>
-          <p>Într-o lună ai ajuns omul la care mă gândesc primul când mi se întâmplă ceva. Și cred că asta spune destule.</p>
-          <p class="soft-note">Nu e tot site-ul. E doar prima lună. Restul îl scriem noi.</p>
+          <h2 id="secret-title">Un loc doar pentru noi</h2>
+          <p id="secret-intro">Codul nu este o parolă aleasă la întâmplare. Este ziua în care povestea noastră a început să fie «noi».</p>
+          <form class="secret-form" data-secret-form novalidate>
+            <fieldset class="date-input-group" data-date-group>
+              <legend>Introdu data în formatul DD/MM</legend>
+              <p class="field-hint" id="secret-date-hint">Poți scrie cifrele sau lipi data ca 0606, 06/06, 06.06 ori 06-06.</p>
+              <div class="date-inputs">
+                <label for="secret-day">Ziua (DD)</label>
+                <input id="secret-day" name="day" type="text" inputmode="numeric" autocomplete="off" maxlength="2" pattern="[0-9]{1,2}" aria-describedby="secret-date-hint" required>
+                <span aria-hidden="true">/</span>
+                <label for="secret-month">Luna (MM)</label>
+                <input id="secret-month" name="month" type="text" inputmode="numeric" autocomplete="off" maxlength="2" pattern="[0-9]{1,2}" aria-describedby="secret-date-hint" required>
+              </div>
+            </fieldset>
+            <p class="secret-hint">Indiciu: ziua în care încă nu știam cât de mult urma să însemnăm unul pentru celălalt.</p>
+            <p class="secret-status" data-secret-status aria-live="polite"></p>
+            <button class="primary-button" type="submit" data-check-secret>Vezi dacă îți amintești</button>
+          </form>
+          <div class="secret-success" data-secret-success hidden>
+            <span class="success-heart" aria-hidden="true">♡</span>
+            <p class="success-line" data-success-primary>Ai găsit locul pe care l-am păstrat doar pentru tine.</p>
+            <p class="success-support" data-success-secondary hidden>Restul site-ului este despre lucrurile pe care le-am trăit. Pagina asta este despre lucrurile pe care poate nu reușesc să ți le spun mereu așa cum trebuie.</p>
+            <button class="primary-button" type="button" data-enter-secret hidden>Intră ❤️</button>
+          </div>
         </section>
       </div>
 
@@ -368,6 +391,132 @@
             <label>Ce am învățat azi despre noi <textarea name="lesson" rows="3"></textarea></label>
             <button class="primary-button" type="submit">Salvează amintirea</button>
           </form>
+        </section>
+      </div>
+
+      <div class="secret-experience" data-secret-experience data-private-only hidden>
+        <button class="secret-back secondary-button" type="button" data-leave-secret>Înapoi la prima pagină</button>
+        <section class="secret-hero" aria-labelledby="secret-hero-title">
+          <p class="eyebrow">doar pentru tine</p>
+          <h1 id="secret-hero-title" tabindex="-1">Dacă ai putea să te vezi prin ochii mei</h1>
+          <p class="secret-hero-subtitle">Ai spus cândva că îți este teamă că, dacă lași pe cineva să se apropie prea mult, poate nu îi va plăcea ce descoperă. Pagina asta există ca să-ți răspundă.</p>
+          <p class="secret-scroll-hint" aria-hidden="true">derulează încet <span>↓</span></p>
+        </section>
+
+        <section class="secret-section secret-discovery" aria-labelledby="discovery-title">
+          <div class="section-heading">
+            <p class="eyebrow">capitolul întâi</p>
+            <h2 id="discovery-title">Ce am descoperit</h2>
+          </div>
+          <div class="secret-prose" data-reveal>
+            <p>Cu cât m-ai lăsat să mă apropii mai mult, nu am descoperit motive să plec.</p>
+            <p>Am descoperit o fată care simte profund, chiar dacă uneori îi este greu să spună tot ce are în suflet.</p>
+            <p>Am descoperit o fată care își amintește gesturi mici, cum au fost pupicii pe obraz de la prima noastră întâlnire.</p>
+            <p>Am descoperit o fată care observă când nu sunt bine, chiar și atunci când încerc să ascund asta.</p>
+            <p>Am descoperit o fată care a stat cu gândul la examenul meu, care a încercat să-mi dea încredere înainte și care a rămas lângă mine când rezultatul m-a dezamăgit.</p>
+            <p>Am descoperit o fată care nu mă măsoară în note, rezultate sau momente proaste.</p>
+            <p>Am descoperit omul care mi-a spus «cred în noi» și care, încet, a început să însemne acasă.</p>
+            <p class="secret-accent">Și adevărul este că, pe măsură ce te cunosc, îmi place tot mai mult cine descopăr.</p>
+          </div>
+        </section>
+
+        <section class="secret-section secret-blind-spots" aria-labelledby="blind-spots-title">
+          <div class="section-heading">
+            <p class="eyebrow">lucruri pe care poate nu le vezi</p>
+            <h2 id="blind-spots-title">Lucrurile pe care poate nu le vezi la tine</h2>
+          </div>
+          <div class="secret-editorial-grid">
+            <article class="secret-editorial-card" data-reveal><h3>Curajul tău</h3><p>Poate nu te consideri mereu curajoasă, pentru că ai frici. Dar pentru mine curajul nu înseamnă să nu-ți fie teamă. Înseamnă să-mi spui ce te sperie, să rămâi sinceră și să continui să construiești cu mine chiar și atunci când îți este greu.</p></article>
+            <article class="secret-editorial-card" data-reveal><h3>Felul în care iubești</h3><p>Tu nu iubești doar prin cuvinte mari. Iubești prin faptul că îți amintești detalii, că mă întrebi dacă sunt bine, că nu vrei să mă lași să adorm supărat și că ai prefera să discutăm același lucru de o sută de ori decât să mă știi rău.</p></article>
+            <article class="secret-editorial-card" data-reveal><h3>Grija ta</h3><p>Când eu mă îndoiesc de mine, tu încerci să-mi amintești cine sunt. Nu încerci să-mi spui că totul este perfect. Rămâi lângă mine și mă ajuți să mă ridic. Asta valorează enorm pentru mine.</p></article>
+            <article class="secret-editorial-card" data-reveal><h3>Visurile tale</h3><p>Îmi place cum ți se luminează fața când vorbești despre Kineto. Îmi place că ai propriul drum, propriile ambiții și propriul viitor. Nu vreau să renunți la nimic din ceea ce poți deveni. Vreau să fiu omul care te susține în timp ce devii.</p></article>
+          </div>
+        </section>
+
+        <section class="secret-section secret-pause" aria-labelledby="pause-title">
+          <div class="secret-pause-card" data-reveal data-accordion>
+            <p class="eyebrow">o pauză pentru tine</p>
+            <h2 id="pause-title">Când îți este greu să crezi asta</h2>
+            <button class="secondary-button secret-disclosure-trigger" type="button" aria-expanded="false" aria-controls="secret-pause-panel" data-accordion-trigger>Apasă aici când te temi că nu ești suficientă</button>
+            <div class="secret-disclosure-panel" id="secret-pause-panel" data-accordion-panel hidden tabindex="-1" aria-live="polite">
+              <p>Nu trebuie să faci totul perfect ca să te iubesc.</p>
+              <p>Nu trebuie să ai mereu răspunsul potrivit.</p>
+              <p>Nu trebuie să simți lucrurile în același ritm ca mine.</p>
+              <p>Nu trebuie să fii o versiune imaginată de mine.</p>
+              <p>Eu nu vreau să te schimb într-o persoană care mi-ar fi mai ușor de înțeles. Vreau să învăț persoana care ești deja.</p>
+              <p>Avem uneori ritmuri diferite. Uneori ne exprimăm diferit. Uneori ne rănim fără să vrem. Dar faptul că lucrurile nu sunt mereu simple nu le face mai puțin reale.</p>
+              <p>Pentru mine, relația noastră nu este o iluzie. Este ceva ce construim din conversații dificile, glume proaste, împăcări bune, răbdare și alegerea de a rămâne o echipă.</p>
+              <p class="secret-accent">Nu trebuie să mă mulțumești în fiecare moment ca să fii suficientă pentru mine.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="secret-section secret-team" aria-labelledby="team-title">
+          <div class="section-heading">
+            <p class="eyebrow">împreună</p>
+            <h2 id="team-title">Ce înseamnă pentru mine să fim o echipă</h2>
+            <p> Pentru mine, să fim o echipă nu înseamnă să nu mai avem probleme.</p>
+          </div>
+          <div class="secret-team-list" data-reveal>
+            <p>Înseamnă să nu transformăm problema într-o luptă între noi.</p>
+            <p>Înseamnă să pot spune când mă doare ceva fără să te fac vinovată.</p>
+            <p>Înseamnă să poți spune când nu te simți pregătită fără să crezi că mă pierzi.</p>
+            <p>Înseamnă să ne ascultăm chiar și când este dificil.</p>
+            <p>Înseamnă să ne susținem drumurile, carierele și visurile, fără să uităm de «noi».</p>
+          </div>
+          <p class="secret-accent">Nu știu cum vor arăta toate paginile care urmează. Dar știu că vreau să încerc să le scriu cu tine.</p>
+        </section>
+
+        <section class="secret-section secret-hard-days" aria-labelledby="hard-days-title">
+          <div class="section-heading">
+            <p class="eyebrow">ține minte</p>
+            <h2 id="hard-days-title">Pentru zilele în care îți este teamă</h2>
+          </div>
+          <div class="secret-disclosure-grid" data-accordion>
+            <article class="secret-disclosure-card" data-reveal>
+              <button type="button" aria-expanded="false" aria-controls="hard-day-1" data-accordion-trigger><span>Când crezi că mă vei dezamăgi</span><span aria-hidden="true">+</span></button>
+              <div id="hard-day-1" class="secret-disclosure-panel" data-accordion-panel hidden tabindex="-1"><p>Faptul că uneori ne dorim sau simțim lucrurile diferit nu înseamnă că m-ai dezamăgit. Înseamnă că suntem doi oameni diferiți care învață să se iubească fără să se piardă pe ei înșiși.</p></div>
+            </article>
+            <article class="secret-disclosure-card" data-reveal>
+              <button type="button" aria-expanded="false" aria-controls="hard-day-2" data-accordion-trigger><span>Când crezi că nu ești suficientă</span><span aria-hidden="true">+</span></button>
+              <div id="hard-day-2" class="secret-disclosure-panel" data-accordion-panel hidden tabindex="-1"><p>Nu te iubesc pentru o listă cu lucruri pe care mi le oferi. Te iubesc pentru omul care ești când râzi, când te temi, când mă susții, când mă cerți și când alegi să fii sinceră cu mine.</p></div>
+            </article>
+            <article class="secret-disclosure-card" data-reveal>
+              <button type="button" aria-expanded="false" aria-controls="hard-day-3" data-accordion-trigger><span>Când distanța pare prea mare</span><span aria-hidden="true">+</span></button>
+              <div id="hard-day-3" class="secret-disclosure-panel" data-accordion-panel hidden tabindex="-1"><p>Poate că telefonul nu poate înlocui o îmbrățișare sau un pupic. Dar până ajung din nou lângă tine, vreau să știi că distanța schimbă locul în care suntem, nu locul pe care îl ai în viața mea.</p></div>
+            </article>
+            <article class="secret-disclosure-card" data-reveal>
+              <button type="button" aria-expanded="false" aria-controls="hard-day-4" data-accordion-trigger><span>Când îți este frică de viitor</span><span aria-hidden="true">+</span></button>
+              <div id="hard-day-4" class="secret-disclosure-panel" data-accordion-panel hidden tabindex="-1"><p>Nu îți cer să nu îți mai fie frică. Îți cer doar să nu porți frica singură. Vorbim, ne ascultăm și găsim drumul pas cu pas.</p></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="secret-section secret-unfinished" aria-labelledby="unfinished-title">
+          <div class="section-heading">
+            <p class="eyebrow">capitol deschis</p>
+            <h2 id="unfinished-title">Pagina asta nu este terminată</h2>
+          </div>
+          <div class="secret-prose" data-reveal>
+            <p>Pentru că încă nu știu toate lucrurile pe care le voi descoperi la tine.</p>
+            <p>Nu știu toate locurile în care vom ajunge, toate glumele pe care le vom inventa sau toate serile în care ne vom certa și apoi vom încerca să ne înțelegem mai bine.</p>
+            <p>Dar știu că nu mă sperie faptul că încă mai am lucruri de descoperit.</p>
+            <p>Din contră. Abia aștept.</p>
+            <p class="secret-accent">Următorul capitol se deblochează împreună.</p>
+            <p class="secret-signoff">Vali &amp; Daria — puțin câte puțin. ❤️</p>
+          </div>
+        </section>
+
+        <section class="secret-section secret-final" aria-labelledby="final-title">
+          <div class="secret-final-card" data-reveal>
+            <p class="eyebrow">ultimul lucru, pentru acum</p>
+            <h2 id="final-title">O întrebare sinceră</h2>
+            <button class="primary-button" type="button" data-final-sequence>Ce văd eu când mă uit la tine?</button>
+            <span data-final-copy aria-hidden="true" hidden>Curaj. Bunătate. Ambiție. Acasă. Tu.</span>
+            <div class="secret-final-words" data-final-words aria-live="polite" aria-atomic="true"></div>
+            <p class="secret-final-penultimate" data-final-penultimate hidden>Și nu aș schimba persoana pe care am descoperit-o.</p>
+            <p class="secret-final-last" data-final-last hidden>Cu cât descopăr mai mult, cu atât înțeleg mai bine de ce te-am ales.</p>
+          </div>
         </section>
       </div>
     </div>

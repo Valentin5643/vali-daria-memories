@@ -1,3 +1,8 @@
+const SECRET_DATE = {
+  day: "06",
+  month: "06",
+};
+const SECRET_SESSION_KEY = "vd_secret_unlocked";
 const CHECKLIST_KEY = "vd_checklist";
 const SUPABASE_URL = "https://gbahuxxdybqyzndqpzyv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fQwQGTr8e7IcqbZK3VkpKg_AGW8BZeC";
@@ -9,8 +14,32 @@ document.addEventListener("DOMContentLoaded", () => {
   const enterButton = document.querySelector("[data-enter-site]");
   const secretModal = document.querySelector("[data-secret-modal]");
   const memoryModal = document.querySelector("[data-memory-modal]");
+  const normalContent = document.querySelector("[data-normal-content]");
+  const secretExperience = document.querySelector("[data-secret-experience]");
+  const secretTrigger = document.querySelector("[data-open-secret]");
+  const secretForm = document.querySelector("[data-secret-form]");
+  const secretDay = document.querySelector("#secret-day");
+  const secretMonth = document.querySelector("#secret-month");
+  const secretStatus = document.querySelector("[data-secret-status]");
+  const dateGroup = document.querySelector("[data-date-group]");
+  const secretSuccess = document.querySelector("[data-secret-success]");
+  const successPrimary = document.querySelector("[data-success-primary]");
+  const successSecondary = document.querySelector("[data-success-secondary]");
+  const enterSecretButton = document.querySelector("[data-enter-secret]");
+  const finalSequenceButton = document.querySelector("[data-final-sequence]");
+  const successPrimaryText = successPrimary?.textContent ?? "";
   const isPublicMode = setupPublicMode();
-  let lastFocused = null;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const gateTimings = { primary: 760, secondary: 920, enter: 1180 };
+  const finalWords = ["Curaj.", "Bunătate.", "Ambiție.", "Acasă.", "Tu."];
+  const lastFocusedByModal = new WeakMap();
+  const secretState = {
+    wrongAttempt: 0,
+    scrollPosition: 0,
+    finalHasRun: false,
+    timers: [],
+  };
+  let activeModal = null;
 
   const revealSite = () => {
     loading.hidden = true;
@@ -18,6 +47,10 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelector(".nav-links")?.scrollTo({ left: 0 });
     window.dispatchEvent(new Event("resize"));
     window.dispatchEvent(new Event("scroll"));
+    if (!isPublicMode && window.location.hash === "#doar-noi" && hasSecretSession()) {
+      activateSecretView(true);
+      return;
+    }
     const focusTarget = isPublicMode
       ? document.querySelector('.hero-actions a[href="#album"]')
       : document.querySelector('.hero-actions a[href="#prima-luna"]');
@@ -44,47 +77,311 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   setupAccordion();
+  setupSecretReveals();
   setupChecklist();
   setupMemoryForm();
   setupFloatingMemoryButton();
   setupActiveNavigation();
 
-  document.querySelector("[data-open-secret]").addEventListener("click", () => {
-    openModal(secretModal);
-    burstAtElement(document.querySelector("[data-open-secret]"));
+  secretTrigger?.addEventListener("click", () => {
+    if (isPublicMode) return;
+    resetGate();
+    openModal(secretModal, secretTrigger);
   });
-  document.querySelector("[data-close-secret]").addEventListener("click", () => closeModal(secretModal));
-  document.querySelector("[data-open-memory]").addEventListener("click", () => openModal(memoryModal));
-  document.querySelector("[data-close-memory]").addEventListener("click", () => closeModal(memoryModal));
+  document.querySelector("[data-close-secret]")?.addEventListener("click", () => closeModal(secretModal));
+  document.querySelector("[data-open-memory]")?.addEventListener("click", () => openModal(memoryModal));
+  document.querySelector("[data-close-memory]")?.addEventListener("click", () => closeModal(memoryModal));
+
+  secretForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    validateSecretDate();
+  });
+  [secretDay, secretMonth].forEach((input) => {
+    input?.addEventListener("input", () => sanitizeDateInput(input));
+    input?.addEventListener("keydown", handleDateKeydown);
+    input?.addEventListener("paste", handleDatePaste);
+  });
+  enterSecretButton?.addEventListener("click", enterSecretView);
+  document.querySelector("[data-leave-secret]")?.addEventListener("click", leaveSecretView);
+  finalSequenceButton?.addEventListener("click", runFinalSequence);
 
   [secretModal, memoryModal].forEach((modal) => {
+    if (!modal) return;
     modal.addEventListener("click", (event) => {
       if (event.target === modal) closeModal(modal);
     });
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    if (!secretModal.hidden) closeModal(secretModal);
-    if (!memoryModal.hidden) closeModal(memoryModal);
+    if (event.key === "Escape" && activeModal) {
+      closeModal(activeModal);
+      return;
+    }
+    if (event.key === "Tab" && activeModal) trapFocus(event, activeModal);
   });
+  window.addEventListener("hashchange", syncSecretView);
+  window.addEventListener("popstate", syncSecretView);
+  syncSecretView();
 
-  function openModal(modal) {
-    lastFocused = document.activeElement;
+  function openModal(modal, trigger = document.activeElement) {
+    if (!modal || isPublicMode) return;
+    lastFocusedByModal.set(modal, trigger);
+    activeModal = modal;
     modal.hidden = false;
     document.body.classList.add("modal-open");
-    const focusTarget = modal.querySelector("button, input, textarea, [href]");
+    const focusTarget = getFocusable(modal)[0];
     focusTarget?.focus();
   }
 
   function closeModal(modal) {
+    if (!modal) return;
     modal.hidden = true;
+    if (activeModal === modal) activeModal = null;
     if (secretModal.hidden && memoryModal.hidden) {
       document.body.classList.remove("modal-open");
     }
-    if (lastFocused && typeof lastFocused.focus === "function") {
-      lastFocused.focus({ preventScroll: true });
+    if (modal === secretModal) resetGate();
+    const trigger = lastFocusedByModal.get(modal);
+    if (trigger && typeof trigger.focus === "function") {
+      trigger.focus({ preventScroll: true });
     }
+  }
+
+  function trapFocus(event, modal) {
+    const focusable = getFocusable(modal);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function getFocusable(container) {
+    return [...container.querySelectorAll("button, input, textarea, select, a[href], [tabindex]:not([tabindex='-1'])")]
+      .filter((element) => !element.disabled && !element.hidden && element.getClientRects().length);
+  }
+
+  function sanitizeDateInput(input) {
+    input.value = input.value.replace(/\D/g, "").slice(0, 2);
+    if (input === secretDay && input.value.length === 2) secretMonth?.focus();
+  }
+
+  function handleDateKeydown(event) {
+    if (event.key === "Backspace" && event.currentTarget === secretMonth && !secretMonth.value) {
+      secretDay.focus();
+      secretDay.select();
+    }
+  }
+
+  function handleDatePaste(event) {
+    event.preventDefault();
+    const pasted = event.clipboardData?.getData("text") ?? "";
+    const parts = pasted.match(/^(\d{1,2})\s*[./-]?\s*(\d{1,2})$/);
+    const digits = pasted.replace(/\D/g, "");
+    const day = parts?.[1] ?? (digits.length === 4 ? digits.slice(0, 2) : "");
+    const month = parts?.[2] ?? (digits.length === 4 ? digits.slice(2) : "");
+    if (day && month) {
+      secretDay.value = day.slice(0, 2);
+      secretMonth.value = month.slice(0, 2);
+      secretMonth.focus();
+      return;
+    }
+    event.currentTarget.value = digits.slice(0, 2);
+  }
+
+  function validateSecretDate() {
+    const day = secretDay.value;
+    const month = secretMonth.value;
+    const dayNumber = Number(day);
+    const monthNumber = Number(month);
+    if (!day || !month) {
+      setGateStatus("Scrie ziua și luna ca să verificăm.", true);
+      return;
+    }
+    const maxDay = monthNumber >= 1 && monthNumber <= 12
+      ? new Date(2000, monthNumber, 0).getDate()
+      : 0;
+    if (dayNumber < 1 || dayNumber > maxDay || monthNumber < 1 || monthNumber > 12) {
+      setGateStatus("Data are nevoie de o zi și o lună calendaristice valide.", true);
+      secretDay.focus();
+      return;
+    }
+    if (day === SECRET_DATE.day && month === SECRET_DATE.month) {
+      showGateSuccess();
+      return;
+    }
+    secretState.wrongAttempt += 1;
+    setGateStatus(secretState.wrongAttempt % 2 === 1
+      ? "Nu, șefa. Mai gândește-te puțin. ❤️"
+      : "Aproape. Pisica sigur și-ar aminti.", true);
+    dateGroup.classList.add("is-error");
+    secretState.timers.push(window.setTimeout(() => dateGroup.classList.remove("is-error"), reducedMotion.matches ? 0 : 420));
+    secretDay.focus();
+    secretDay.select();
+  }
+
+  function setGateStatus(message, isError = false) {
+    secretStatus.textContent = message;
+    secretStatus.classList.toggle("is-error", isError);
+  }
+
+  function showGateSuccess() {
+    secretState.timers.forEach((timer) => window.clearTimeout(timer));
+    secretState.timers = [];
+    secretForm.querySelectorAll("input, button").forEach((control) => { control.disabled = true; });
+    secretSuccess.hidden = false;
+    dateGroup.classList.remove("is-error");
+    setGateStatus("");
+    successPrimary.hidden = false;
+    successSecondary.hidden = true;
+    enterSecretButton.hidden = true;
+    successPrimary.textContent = "";
+    if (reducedMotion.matches) {
+      successPrimary.textContent = successPrimaryText;
+      revealSuccessFollowup();
+      return;
+    }
+    typeText(successPrimary, successPrimaryText, gateTimings.primary);
+    secretState.timers.push(window.setTimeout(revealSuccessFollowup, gateTimings.secondary));
+  }
+
+  function revealSuccessFollowup() {
+    successSecondary.hidden = false;
+    successSecondary.classList.add("is-visible");
+    if (reducedMotion.matches) {
+      revealEnterButton();
+      return;
+    }
+    secretState.timers.push(window.setTimeout(revealEnterButton, gateTimings.enter - gateTimings.secondary));
+  }
+
+  function revealEnterButton() {
+    enterSecretButton.hidden = false;
+    enterSecretButton.classList.add("is-visible");
+    enterSecretButton.focus({ preventScroll: true });
+  }
+
+  function typeText(element, text, duration) {
+    let index = 0;
+    const tick = () => {
+      element.textContent = text.slice(0, index);
+      index += 1;
+      if (index <= text.length) {
+        secretState.timers.push(window.setTimeout(tick, Math.max(12, duration / text.length)));
+      }
+    };
+    tick();
+  }
+
+  function resetGate() {
+    secretState.timers.forEach((timer) => window.clearTimeout(timer));
+    secretState.timers = [];
+    if (!secretForm || !secretSuccess) return;
+    secretForm.reset();
+    secretForm.hidden = false;
+    secretForm.querySelectorAll("input, button").forEach((control) => { control.disabled = false; });
+    secretSuccess.hidden = true;
+    successPrimary.textContent = successPrimaryText;
+    successPrimary.hidden = false;
+    successSecondary.hidden = true;
+    enterSecretButton.hidden = true;
+    successPrimary.classList.remove("is-visible");
+    successSecondary.classList.remove("is-visible");
+    enterSecretButton.classList.remove("is-visible");
+    dateGroup.classList.remove("is-error");
+    secretStatus.textContent = "";
+    secretState.wrongAttempt = 0;
+  }
+
+  function hasSecretSession() {
+    try {
+      return window.sessionStorage.getItem(SECRET_SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function enterSecretView() {
+    if (isPublicMode) return;
+    try { window.sessionStorage.setItem(SECRET_SESSION_KEY, "1"); } catch { /* symbolic gate */ }
+    closeModal(secretModal);
+    history.pushState({}, "", "#doar-noi");
+    activateSecretView(true);
+  }
+
+  function syncSecretView() {
+    if (isPublicMode || window.location.hash !== "#doar-noi") {
+      if (document.body.classList.contains("secret-view-open")) restoreNormalView();
+      return;
+    }
+    if (!hasSecretSession()) {
+      history.replaceState({}, "", `${window.location.pathname}${window.location.search}`);
+      return;
+    }
+    if (!shell.hidden) activateSecretView(false);
+  }
+
+  function activateSecretView(shouldFocus) {
+    if (!secretExperience || isPublicMode) return;
+    secretState.scrollPosition = window.scrollY;
+    normalContent.hidden = true;
+    secretExperience.hidden = false;
+    document.body.classList.add("secret-view-open");
+    window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+    if (shouldFocus) {
+      window.setTimeout(() => document.querySelector("#secret-hero-title")?.focus({ preventScroll: true }), reducedMotion.matches ? 0 : 120);
+    }
+  }
+
+  function restoreNormalView() {
+    clearFinalSequenceTimers();
+    secretExperience.hidden = true;
+    normalContent.hidden = false;
+    document.body.classList.remove("secret-view-open");
+    window.scrollTo({ top: secretState.scrollPosition, behavior: "auto" });
+  }
+
+  function leaveSecretView() {
+    if (window.location.hash === "#doar-noi") {
+      history.back();
+    } else {
+      restoreNormalView();
+    }
+  }
+
+  function clearFinalSequenceTimers() {
+    secretState.timers.forEach((timer) => window.clearTimeout(timer));
+    secretState.timers = [];
+  }
+
+  function runFinalSequence() {
+    if (secretState.finalHasRun || !finalSequenceButton) return;
+    secretState.finalHasRun = true;
+    finalSequenceButton.disabled = true;
+    clearFinalSequenceTimers();
+    const words = document.querySelector("[data-final-words]");
+    const penultimate = document.querySelector("[data-final-penultimate]");
+    const last = document.querySelector("[data-final-last]");
+    if (reducedMotion.matches) {
+      finalSequenceButton.textContent = finalWords.join(" ");
+      words.textContent = finalWords.join(" ");
+      penultimate.hidden = false;
+      last.hidden = false;
+      return;
+    }
+    finalWords.forEach((word, index) => {
+      secretState.timers.push(window.setTimeout(() => {
+        finalSequenceButton.textContent = word;
+        words.textContent = finalWords.slice(0, index + 1).join(" ");
+      }, index * 720));
+    });
+    secretState.timers.push(window.setTimeout(() => { penultimate.hidden = false; }, finalWords.length * 720 + 240));
+    secretState.timers.push(window.setTimeout(() => { last.hidden = false; }, finalWords.length * 720 + 900));
   }
 });
 
@@ -130,6 +427,10 @@ function setupPublicMode() {
   const isPublicMode = new URLSearchParams(window.location.search).get("public") === "1";
   if (!isPublicMode) return false;
 
+  if (window.location.hash === "#doar-noi") {
+    window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}`);
+  }
+
   document.body.classList.add("public-mode");
   document.title = "Versiunea aprobată de șefă pentru public";
 
@@ -155,7 +456,6 @@ function setupPublicMode() {
 function setupFloatingMemoryButton() {
   const floatingControls = [
     document.querySelector("[data-open-memory]"),
-    document.querySelector("[data-open-secret]"),
   ].filter(Boolean);
   if (!floatingControls.length) return;
 
@@ -190,14 +490,49 @@ function setupFloatingMemoryButton() {
 }
 
 function setupAccordion() {
-  const cards = [...document.querySelectorAll(".joke-card")];
-  cards.forEach((card) => {
-    card.addEventListener("click", () => {
-      const isOpen = card.getAttribute("aria-expanded") === "true";
-      cards.forEach((item) => item.setAttribute("aria-expanded", "false"));
-      card.setAttribute("aria-expanded", String(!isOpen));
+  document.querySelectorAll("[data-accordion]").forEach((group) => {
+    const controls = [...group.querySelectorAll("[data-accordion-trigger], .joke-card")];
+    controls.forEach((control) => {
+      if (control.dataset.accordionBound) return;
+      control.dataset.accordionBound = "true";
+      control.addEventListener("click", () => {
+        const isOpen = control.getAttribute("aria-expanded") === "true";
+        controls.forEach((item) => {
+          item.setAttribute("aria-expanded", "false");
+          const panelId = item.getAttribute("aria-controls");
+          if (panelId) document.getElementById(panelId).hidden = true;
+        });
+        control.setAttribute("aria-expanded", String(!isOpen));
+        const panelId = control.getAttribute("aria-controls");
+        if (panelId) {
+          const panel = document.getElementById(panelId);
+          panel.hidden = isOpen;
+          if (!isOpen) panel.focus({ preventScroll: true });
+        }
+      });
     });
   });
+}
+
+function setupSecretReveals() {
+  const experience = document.querySelector("[data-secret-experience]");
+  const elements = [...document.querySelectorAll("[data-secret-experience] [data-reveal]")];
+  if (!elements.length) return;
+  const reveal = (element) => element.classList.add("is-visible");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (reducedMotion.matches || !("IntersectionObserver" in window)) {
+    elements.forEach(reveal);
+    return;
+  }
+  experience?.classList.add("is-enhanced");
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      reveal(entry.target);
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12 });
+  elements.forEach((element) => observer.observe(element));
 }
 
 function setupChecklist() {
